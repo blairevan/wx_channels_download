@@ -120,6 +120,10 @@ func NewInterceptorPlugins(cfg InterceptorConfig, logger *zerolog.Logger) []*ech
 			}) {
 				return
 			}
+			if strings.HasPrefix(pathname, "/web/pages/") {
+				ctx.DelRequestHeader("If-None-Match")
+				ctx.DelRequestHeader("If-Modified-Since")
+			}
 		},
 		OnResponse: func(ctx *echo.Context) {
 			resp_content_type := strings.ToLower(ctx.GetResponseHeader("Content-Type"))
@@ -289,7 +293,7 @@ func NewInterceptorPlugins(cfg InterceptorConfig, logger *zerolog.Logger) []*ech
 				}
 				return
 			}
-			if liteapp_sdk_reg.MatchString(ctx.Req.URL.Path) {
+			if liteapp_sdk_reg.MatchString(ctx.Req.URL.Path) || (strings.HasPrefix(ctx.Req.URL.Path, "/t/wx_fed/finder/") && strings.HasSuffix(ctx.Req.URL.Path, ".js")) {
 				ctx.DelRequestHeader("If-None-Match")
 				ctx.DelRequestHeader("If-Modified-Since")
 			}

@@ -169,13 +169,98 @@ func get_network_interfaces() (*HardwarePort, error) {
 		if err != nil {
 			return nil, err
 		}
+		iface, _ := scutil_field(global_key, "PrimaryInterface")
 		if name == "" {
+			if physical, phys_err := resolve_active_physical_service(); phys_err == nil && physical != nil {
+				return physical, nil
+			}
 			return nil, fmt.Errorf("主网络服务 %s 没有名称", uuid)
 		}
-		iface, _ := scutil_field(global_key, "PrimaryInterface")
 		return &HardwarePort{Port: name, Device: iface, Interface: iface}, nil
 	}
+	if physical, phys_err := resolve_active_physical_service(); phys_err == nil && physical != nil {
+		return physical, nil
+	}
 	return nil, fmt.Errorf("未找到主网络服务，当前可能没有活动网络")
+}
+
+// is_tunnel_or_virtual_interface reports whether an interface name belongs to a VPN/tunnel
+// or virtual interface that has no physical networksetup proxy entry.
+func is_tunnel_or_virtual_interface(iface string) bool {
+	for _, prefix := range []string{"utun", "ipsec", "ppp", "gif", "stf", "lo", "awdl", "llw", "bridge"} {
+		if strings.HasPrefix(iface, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// parse_active_physical_interfaces extracts non-tunnel interfaces in routing order from `scutil --nwi` output.
+func parse_active_physical_interfaces(nwi_output string) []string {
+	var result []string
+	for _, line := range strings.Split(nwi_output, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "Network interfaces:") {
+			continue
+		}
+		fields := strings.Fields(strings.TrimPrefix(trimmed, "Network interfaces:"))
+		for _, iface := range fields {
+			if iface != "" && !is_tunnel_or_virtual_interface(iface) {
+				result = append(result, iface)
+			}
+		}
+	}
+	return result
+}
+
+// parse_service_for_device maps a BSD interface (such as "en0") to its enabled networksetup service name
+// from `networksetup -listnetworkserviceorder` output.
+func parse_service_for_device(service_order_output string, target_device string) string {
+	service_header_re := regexp.MustCompile(`^\((\d+|\*)\)\s+(.+)$`)
+	device_line_re := regexp.MustCompile(`Device:\s*([^,\)\s]+)`)
+	current_service := ""
+	current_disabled := false
+
+	for _, raw_line := range strings.Split(service_order_output, "\n") {
+		line := strings.TrimSpace(raw_line)
+		if matches := service_header_re.FindStringSubmatch(line); len(matches) == 3 {
+			current_disabled = matches[1] == "*"
+			current_service = strings.TrimSpace(matches[2])
+			continue
+		}
+		if current_service == "" || current_disabled {
+			continue
+		}
+		if matches := device_line_re.FindStringSubmatch(line); len(matches) == 2 {
+			if strings.TrimSpace(matches[1]) == target_device {
+				return current_service
+			}
+		}
+	}
+	return ""
+}
+
+// resolve_active_physical_service finds the highest-priority active physical network service
+// when a NetworkExtension TUN tunnel (e.g. utun5) owns PrimaryService without a Setup entry.
+func resolve_active_physical_service() (*HardwarePort, error) {
+	nwi_out, err := exec.Command("scutil", "--nwi").Output()
+	if err != nil {
+		return nil, err
+	}
+	candidates := parse_active_physical_interfaces(string(nwi_out))
+	if len(candidates) == 0 {
+		return nil, fmt.Errorf("未找到活动的物理网络接口")
+	}
+	order_out, err := exec.Command("networksetup", "-listnetworkserviceorder").Output()
+	if err != nil {
+		return nil, err
+	}
+	for _, dev := range candidates {
+		if svc := parse_service_for_device(string(order_out), dev); svc != "" {
+			return &HardwarePort{Port: svc, Device: dev, Interface: dev}, nil
+		}
+	}
+	return nil, fmt.Errorf("未能匹配物理网络接口 %v 对应的网络服务", candidates)
 }
 
 // ProxyTargetDescription reports the network service the system proxy will be written to,

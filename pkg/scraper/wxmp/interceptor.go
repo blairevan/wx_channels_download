@@ -49,7 +49,7 @@ func NewInterceptorPlugins(cfg InterceptorConfig, logger *zerolog.Logger) []*ech
 		PlatformFS:     InjectAssets(),
 	}
 	plugin := &echo.Plugin{
-		Match: "qq.com",
+		Match: "mp.weixin.qq.com",
 		OnRequest: func(ctx *echo.Context) {
 			if ctx.Req.URL.Hostname() != "mp.weixin.qq.com" {
 				return

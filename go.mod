@@ -1,6 +1,8 @@
 module wx_channel
 
-go 1.20
+go 1.24.0
+
+toolchain go1.24.4
 
 exclude (
 	github.com/andybalholm/brotli v1.2.0
@@ -35,6 +37,7 @@ require (
 	github.com/fatih/color v1.16.0
 	github.com/gin-gonic/gin v1.9.1
 	github.com/gorilla/websocket v1.5.3
+	github.com/klauspost/compress v1.18.2
 	github.com/ltaoo/echo v0.12.1
 	github.com/ltaoo/velo v1.1.2
 	github.com/pterm/pterm v0.12.50
@@ -150,7 +153,6 @@ require (
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/josharian/native v1.1.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
-	github.com/klauspost/compress v1.18.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.8 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect
 	github.com/lib/pq v1.10.9 // indirect

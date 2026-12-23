@@ -91,6 +91,9 @@ func is_channels_feed_url(raw_url string) bool {
 
 func (c *Client) fetch_profile_with_share_url(raw_url string) (any, error) {
 	if c.Available() {
+		if export_id, err := resolve_share_export_id(raw_url); err == nil {
+			return c.FetchChannelsFeedProfile("", "", "", export_id)
+		}
 		return c.FetchChannelsFeedProfile("", "", raw_url, "")
 	}
 	cookie, err := c.resolve_sph_cookie()
