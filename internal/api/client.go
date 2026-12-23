@@ -173,6 +173,7 @@ func (c *APIClient) setup_static_asset_routes() {
 		c.engine.Handle(method, "/__assets/src/*filepath", c.handle_src_asset)
 		c.engine.Handle(method, "/__assets/inject/*filepath", c.handle_frontend_inject_asset)
 		c.engine.Handle(method, "/__assets/platform/*filepath", c.handle_platform_static_asset)
+		c.engine.Handle(method, "/__assets/wxchannels/*filepath", c.handle_platform_static_asset)
 		c.engine.Handle(method, "/__assets/user/*filepath", c.handle_user_static_asset)
 	}
 }

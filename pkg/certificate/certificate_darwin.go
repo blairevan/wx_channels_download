@@ -45,6 +45,8 @@ func fetch_certificates() ([]Certificate, error) {
 	return parse_keychain_certificates(output)
 }
 
+// parse_keychain_certificates parses PEM-encoded certificates from macOS keychain output,
+// skipping unrelated third-party certificates that fail strict Go X.509 parsing.
 func parse_keychain_certificates(data []byte) ([]Certificate, error) {
 	var certificates []Certificate
 	for {
@@ -58,7 +60,7 @@ func parse_keychain_certificates(data []byte) ([]Certificate, error) {
 		}
 		cert, err := x509.ParseCertificate(block.Bytes)
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse keychain certificate: %w", err)
+			continue
 		}
 		certificates = append(certificates, Certificate{
 			Thumbprint: fmt.Sprintf("%X", sha256.Sum256(cert.Raw)),

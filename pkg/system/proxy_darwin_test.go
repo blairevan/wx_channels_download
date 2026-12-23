@@ -109,3 +109,28 @@ func TestProxyTargetDescriptionPrefersConfiguredService(t *testing.T) {
 		t.Errorf("warning = %q, want none when the service is configured", warning)
 	}
 }
+
+// TestParseActivePhysicalServiceSkipsTunnelInterfaces verifies that utun/bridge interfaces
+// are skipped and the top active physical BSD interface maps to its networksetup service name.
+func TestParseActivePhysicalServiceSkipsTunnelInterfaces(t *testing.T) {
+	nwi := "Network interfaces: utun5 en16 en0 utun7\n"
+	ifaces := parse_active_physical_interfaces(nwi)
+	if len(ifaces) != 2 || ifaces[0] != "en16" || ifaces[1] != "en0" {
+		t.Fatalf("unexpected physical interfaces: %v", ifaces)
+	}
+
+	order := `An asterisk (*) denotes that a network service is disabled.
+(1) Wi-Fi
+(Hardware Port: Wi-Fi, Device: en0)
+
+(*) Disabled LAN
+(Hardware Port: USB LAN, Device: en16)
+
+(2) USB 10/100/1000 LAN 5
+(Hardware Port: USB 10/100/1000 LAN, Device: en16)
+`
+	svc := parse_service_for_device(order, ifaces[0])
+	if svc != "USB 10/100/1000 LAN 5" {
+		t.Fatalf("got service %q, want %q", svc, "USB 10/100/1000 LAN 5")
+	}
+}
